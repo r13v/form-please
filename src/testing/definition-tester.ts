@@ -418,8 +418,13 @@ export function createDefinitionTester<Definition extends FormDefinition>(
 		getValues: () => state.values,
 		middleware: updates.middleware,
 		resolveHiddenFieldWrites: hasWhenHidden(definition)
-			? (transaction) =>
-					resolveHiddenFieldWrites(definition, transaction, initialValues)
+			? (transaction, round) =>
+					resolveHiddenFieldWrites(
+						definition,
+						transaction,
+						initialValues,
+						round,
+					)
 			: undefined,
 	})
 

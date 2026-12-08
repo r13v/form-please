@@ -246,7 +246,6 @@ function assembleKit(
 		const [runtime] = useState(() => {
 			const created = createFormRuntime({
 				api: api as unknown as UseFormReturn<FieldValues, unknown, unknown>,
-				defaultValues: fixedDefaultValues,
 				definition: fixedDefinition as unknown as FormBinding["definition"],
 				options: anyOptions,
 				settings,

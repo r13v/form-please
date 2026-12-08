@@ -114,10 +114,25 @@ export type HiddenFieldWrite = {
 	readonly value: unknown
 }
 
-/** Resolves the `whenHidden` writes for fields that one transaction hides. */
+/** One round of the `whenHidden` cascade. */
+export type HiddenFieldRound = {
+	/** The values the edit proposed, before any write: rows pair against them. */
+	readonly proposal: unknown
+	/** The fields that an earlier round decided: their actions do not run again. */
+	readonly decided: ReadonlySet<string>
+}
+
+/** The fields that one round decides, and the writes among them. */
+export type HiddenFieldDecisions = {
+	readonly decided: readonly string[]
+	readonly writes: readonly HiddenFieldWrite[]
+}
+
+/** Resolves one round of `whenHidden` writes for fields that a transaction hides. */
 type HiddenFieldWriteResolver<Input extends FieldValues, Context> = (
 	transaction: ValueTransaction<Input, Context>,
-) => readonly HiddenFieldWrite[]
+	round: HiddenFieldRound,
+) => HiddenFieldDecisions
 
 /** Observes one final managed value transaction after commit. */
 export type AfterUpdate<Input extends FieldValues, Context = unknown> = (
@@ -795,20 +810,19 @@ function applyHiddenFieldWrites<Input extends FieldValues, Context>(
 ): ValueTransaction<Input, Context> | undefined {
 	if (resolveWrites === undefined) return transaction
 
-	// Each field receives at most one write, so the loop ends.
-	const written = new Set<string>()
+	// Each field is decided once, so the loop ends.
+	const decided = new Set<string>()
+	const proposal = transaction.nextValues
 	let current = transaction
 	for (;;) {
-		const writes = resolveWrites(current).filter(
-			(write) => !written.has(write.path),
-		)
-		if (writes.length === 0) return current
+		const round = resolveWrites(current, { proposal, decided })
+		if (round.decided.length === 0) return current
+		for (const path of round.decided) decided.add(path)
 
 		const [nextValues, writePatches] = valueImmer.produceWithPatches(
 			current.nextValues as Input,
 			(draft) => {
-				for (const write of writes) {
-					written.add(write.path)
+				for (const write of round.writes) {
 					writeDraftPath(draft, write.path, write.value)
 				}
 			},

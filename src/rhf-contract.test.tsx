@@ -99,4 +99,17 @@ describe("React Hook Form contract", () => {
 		expect(result.current.formState.defaultValues?.title).toBe("")
 		expect(result.current.getValues().title).toBe("Restored")
 	})
+
+	it("control._defaultValues is the current baseline at once (whenHidden reset)", () => {
+		const { result } = renderHook(() => useForm<Values>({ defaultValues }))
+		act(() => {
+			result.current.reset({ ...defaultValues, title: "Loaded" })
+			expect(result.current.control._defaultValues.title).toBe("Loaded")
+			result.current.reset(
+				{ ...defaultValues, title: "Restored" },
+				{ keepDefaultValues: true },
+			)
+			expect(result.current.control._defaultValues.title).toBe("Loaded")
+		})
+	})
 })

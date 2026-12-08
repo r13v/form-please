@@ -14,6 +14,8 @@ import type {
 	StandardSchema,
 } from "./types.js"
 import {
+	type HiddenFieldDecisions,
+	type HiddenFieldRound,
 	type HiddenFieldWrite,
 	isPromiseLike,
 	readPatchTarget,
@@ -1044,12 +1046,16 @@ export function hasWhenHidden(definition: FormDefinition): boolean {
 	)
 }
 
-/** Resolves the `whenHidden` writes for fields that one transaction hides. */
+/**
+ * Resolves one round of the `whenHidden` cascade: the fields that the
+ * transaction hides and that no earlier round decided, and their writes.
+ */
 export function resolveHiddenFieldWrites<Input extends FieldValues, Context>(
 	definition: FormDefinition,
 	transaction: ValueTransaction<Input, Context>,
 	initialValues: unknown,
-): readonly HiddenFieldWrite[] {
+	round: HiddenFieldRound,
+): HiddenFieldDecisions {
 	const { context, source } = transaction
 	const previous = collectWhenHiddenFields(
 		definition,
@@ -1061,14 +1067,18 @@ export function resolveHiddenFieldWrites<Input extends FieldValues, Context>(
 		transaction.nextValues,
 		context,
 	)
+	const pairings: RowPairings = new Map()
+	const decided: string[] = []
 	const writes: HiddenFieldWrite[] = []
 	for (const [path, field] of next) {
-		if (field.visible) continue
+		if (field.visible || round.decided.has(path)) continue
 		const previousPath = previousRowPath(
 			path,
 			transaction.previousValues,
-			transaction.nextValues,
+			round.proposal,
+			pairings,
 		)
+		if (previousPath === undefined) continue
 		if (previous.get(previousPath)?.visible !== true) continue
 		// Array paths use item positions, and a structural change moves items.
 		if (
@@ -1079,6 +1089,7 @@ export function resolveHiddenFieldWrites<Input extends FieldValues, Context>(
 			continue
 		}
 
+		decided.push(path)
 		const action = readWhenHidden(
 			resolveOptional(field.node.whenHidden, field.resolverValues, context),
 			path,
@@ -1099,40 +1110,82 @@ export function resolveHiddenFieldWrites<Input extends FieldValues, Context>(
 		}
 		writes.push({ path, value: initial.value })
 	}
-	return writes
+	return { decided, writes }
 }
 
+/** The row pairing of each proposed array, by its previous array. */
+type RowPairings = Map<unknown, Map<unknown, readonly (number | undefined)[]>>
+
 /**
- * Maps a field path in the next values to the same row in the previous values.
- * A moved row keeps its value, so an equal previous row identifies it. Equal
- * rows have equal visibility, so any equal match is correct. An edited row
- * keeps its index.
+ * Maps a field path in the proposed values to the same row in the previous
+ * values, or `undefined` for a row that has no previous row.
  */
 function previousRowPath(
 	path: string,
 	previousValues: unknown,
-	nextValues: unknown,
-): string {
+	proposal: unknown,
+	pairings: RowPairings,
+): string | undefined {
 	let previous = previousValues
-	let next = nextValues
-	return path
-		.split(".")
-		.map((segment) => {
-			let previousSegment = segment
-			if (Array.isArray(previous) && Array.isArray(next)) {
-				const row: unknown = next[Number(segment)]
-				if (!areFormValuesEqual(previous[Number(segment)], row)) {
-					const index = previous.findIndex((candidate) =>
-						areFormValuesEqual(candidate, row),
-					)
-					if (index !== -1) previousSegment = String(index)
-				}
+	let next = proposal
+	const segments: string[] = []
+	for (const segment of path.split(".")) {
+		let previousSegment = segment
+		if (Array.isArray(previous) && Array.isArray(next)) {
+			let byPrevious = pairings.get(next)
+			if (byPrevious === undefined) {
+				byPrevious = new Map()
+				pairings.set(next, byPrevious)
 			}
-			previous = readChild(previous, previousSegment)
-			next = readChild(next, segment)
-			return previousSegment
-		})
-		.join(".")
+			let pairs = byPrevious.get(previous)
+			if (pairs === undefined) {
+				pairs = pairRows(previous, next)
+				byPrevious.set(previous, pairs)
+			}
+			const index = pairs[Number(segment)]
+			if (index === undefined) return undefined
+			previousSegment = String(index)
+		}
+		previous = readChild(previous, previousSegment)
+		next = readChild(next, segment)
+		segments.push(previousSegment)
+	}
+	return segments.join(".")
+}
+
+/**
+ * Pairs each proposed row with the previous row it is, one to one. A row
+ * unchanged at its index is itself. Each other row, in order, is the first
+ * unpaired previous row with an equal value: that row moved. The remaining
+ * rows are the remaining previous rows, edited, in order.
+ */
+function pairRows(
+	previous: readonly unknown[],
+	next: readonly unknown[],
+): readonly (number | undefined)[] {
+	const pairs = next.map((row, index) =>
+		index < previous.length && areFormValuesEqual(previous[index], row)
+			? index
+			: undefined,
+	)
+	const paired = new Set(pairs)
+	next.forEach((row, index) => {
+		if (pairs[index] !== undefined) return
+		const match = previous.findIndex(
+			(candidate, candidateIndex) =>
+				!paired.has(candidateIndex) && areFormValuesEqual(candidate, row),
+		)
+		if (match === -1) return
+		pairs[index] = match
+		paired.add(match)
+	})
+	const rest = previous.flatMap((_, index) =>
+		paired.has(index) ? [] : [index],
+	)
+	next.forEach((_, index) => {
+		if (pairs[index] === undefined) pairs[index] = rest.shift()
+	})
+	return pairs
 }
 
 /** Reads one property of an object value; other values have no properties. */

@@ -131,6 +131,7 @@
 		"typecheck:budget": "node scripts/check-type-budget.mjs",
 		"test": "vitest run",
 		"test:watch": "vitest",
+		"test:oracles": "vitest run --config vitest.oracle.config.ts",
 		"rhf:minimum": "node scripts/install-rhf.mjs minimum",
 		"rhf:maximum": "node scripts/install-rhf.mjs maximum",
 		"test:types": "npm run build && tsc --project tsconfig.json",
@@ -150,7 +151,7 @@
 		"package:check": "npm run build && npm run package:lint",
 		"package:lint": "publint --strict && attw --pack . --profile node16 --entrypoints . ./default-slots ./devtools ./history ./native-controls ./persistence ./preset-native ./preset-mui ./testing",
 		"knip": "knip --workspace . --workspace docs-site",
-		"verify": "npm run check && npm run test && npm run build && npm run typecheck:budget && npm run test:browser && vitest run --config vitest.package.config.ts && npm run test:registry && npm run test:smoke && npm run package:lint && npm run knip"
+		"verify": "npm run check && npm run test && npm run test:oracles && npm run build && npm run typecheck:budget && npm run test:browser && vitest run --config vitest.package.config.ts && npm run test:registry && npm run test:smoke && npm run package:lint && npm run knip"
 	},
 	"repository": {
 		"type": "git",
@@ -199,12 +200,14 @@
 		"@hookform/devtools": "4.4.0",
 		"@mui/material": "9.2.0",
 		"@playwright/test": "1.62.0",
+		"@tanstack/oracles": "^0.0.1",
 		"@testing-library/react": "16.3.2",
 		"@testing-library/user-event": "14.6.1",
 		"@types/node": "26.1.2",
 		"@types/react": "19.3.0",
 		"@types/react-dom": "19.3.0",
 		"@uiw/react-json-view": "2.0.0-alpha.43",
+		"fast-check": "^4.11.0",
 		"jsdom": "30.0.0",
 		"knip": "6.29.0",
 		"lefthook": "2.1.10",

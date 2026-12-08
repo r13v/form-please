@@ -119,13 +119,11 @@ function hasEqualSettings(left: FormSettings, right: FormSettings): boolean {
 /** Creates the runtime and the stable binding of one `useForm` call. */
 export function createFormRuntime({
 	api,
-	defaultValues,
 	definition,
 	options,
 	settings,
 }: {
 	readonly api: UseFormReturn<FieldValues, unknown, unknown>
-	readonly defaultValues: FieldValues
 	readonly definition: FormBinding["definition"]
 	readonly options: UseFormOptions<AnyFormSchema>
 	readonly settings: FormSettings
@@ -161,8 +159,14 @@ export function createFormRuntime({
 		getValues: () => api.getValues(),
 		middleware: definition.middleware,
 		resolveHiddenFieldWrites: hasWhenHidden(definition)
-			? (transaction) =>
-					resolveHiddenFieldWrites(definition, transaction, defaultValues)
+			? (transaction, round) =>
+					resolveHiddenFieldWrites(
+						definition,
+						transaction,
+						// The current baseline: reset(nextInput) replaces it.
+						api.control._defaultValues,
+						round,
+					)
 			: undefined,
 		restore: (transaction, policy) =>
 			commitManagedRestore(api, transaction, validation(), policy),
