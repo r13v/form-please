@@ -813,14 +813,13 @@ const sortCalls = (calls: Call[]) =>
 function applyUpdate(draft: Values, step: Extract<Step, { kind: "update" }>) {
 	const old = draft.rows.map((r) => ({ ...r }))
 	Object.assign(draft, step.top)
-	// The recipe assigns only rows whose value changes, as an application
-	// writes it: an equal copy would still produce an Immer patch and commit.
+	// The recipe assigns only the row fields that change, as an application
+	// writes them: a row copy would still produce an Immer patch and commit.
 	step.order.forEach((k, index) => {
 		const next = { ...(old[k] as Row), ...(step.edits[index] ?? {}) }
 		const current = draft.rows[index] as Row
-		if (current.on !== next.on || current.d !== next.d) {
-			draft.rows[index] = next
-		}
+		if (current.on !== next.on) current.on = next.on
+		if (current.d !== next.d) current.d = next.d
 	})
 }
 
