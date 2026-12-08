@@ -74,6 +74,41 @@ describe("React Hook Form contract", () => {
 		expect([...result.current.control._names.mount]).toContain("title")
 	})
 
+	it("control._fields marks a registered field with _f, and an array name without it (error focus)", () => {
+		const { result } = renderHook(useRows)
+		act(() => {
+			result.current.form.register("rows.0.name")
+		})
+		const fields = result.current.form.control._fields
+		expect(fields.rows?._f).toBeUndefined()
+		expect((fields.rows as unknown as { _f?: unknown }[])[0]).toBeDefined()
+		expect(
+			(fields.rows as unknown as { name: { _f?: unknown } }[])[0]?.name._f,
+		).toBeDefined()
+	})
+
+	it("control._formState.errors holds the submit errors in onInvalid, before a render (error focus)", async () => {
+		const { result } = renderHook(() =>
+			useForm<Values>({
+				defaultValues,
+				resolver: async () => ({
+					errors: { title: { message: "Enter a title", type: "x" } },
+					values: {},
+				}),
+			}),
+		)
+		let seen: unknown
+		await act(async () => {
+			await result.current.handleSubmit(
+				() => {},
+				() => {
+					seen = result.current.control._formState.errors.title?.message
+				},
+			)()
+		})
+		expect(seen).toBe("Enter a title")
+	})
+
 	it("subscribe reports isSubmitted changes (managed revalidation)", async () => {
 		const { result } = renderHook(() => useForm<Values>({ defaultValues }))
 		const seen: (boolean | undefined)[] = []

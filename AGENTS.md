@@ -19,7 +19,7 @@ Use the Node.js version from `.nvmrc` (`package.json#devEngines` checks it) and 
 - During work: run only the checks that the change needs, and only on the changed files: `npx biome check <files>`, `npx vitest run <test files>`, and `npx tsc -p tsconfig.json` when types or exports change. Run `npm run site:test` when a page, a public export or an `i18n` key changes. A documentation-only edit in `docs/` needs no code checks.
 - At the end of the task, once: `npm run verify` — Biome, all unit tests, the build, the type budget, browser tests, package tests, the shadcn registry, smoke fixtures, publint and attw, Knip. When the docs site changes, also run `npm run site:verify:preview`. Read the exit code: do not pipe a check into `tail` without `set -o pipefail`.
 - `npm run check` and `npm run knip` also run in the pre-commit hook (`lefthook.yml`).
-- `npm run test:oracles` runs the property-based oracles (`src/*.oracle.tsx`, `@tanstack/oracles`): `whenHidden`, and the managed update pipeline with its RHF commit. Run it when `src/definition.ts`, `src/value-middleware.ts` or `src/managed-commit.ts` changes; `verify` runs it too.
+- `npm run test:oracles` runs the property-based oracles (`src/*.oracle.tsx`, `@tanstack/oracles`): `whenHidden`, the managed update pipeline with its RHF commit, and schema issues with error focus. Run it when `src/definition.ts`, `src/value-middleware.ts`, `src/managed-commit.ts`, `src/standard-schema-resolver.ts` or `src/form-focus.ts` changes; `verify` runs it too.
 
 ## Documentation
 

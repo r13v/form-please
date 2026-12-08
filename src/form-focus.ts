@@ -1,4 +1,4 @@
-import type { FieldErrors, FieldValues } from "react-hook-form"
+import { get } from "react-hook-form"
 import {
 	formDiagnosticNow,
 	hasFormDiagnosticSink,
@@ -6,42 +6,6 @@ import {
 } from "./diagnostics.js"
 import type { FormRuntime } from "./form-runtime.js"
 import { hasFieldError } from "./standard-schema-resolver.js"
-
-/** Focuses the summary when React Hook Form did not focus an invalid input. */
-export function focusErrorSummaryFallback(
-	errors: FieldErrors<FieldValues>,
-	form: FormRuntime,
-): void {
-	const document = form.formElement?.ownerDocument ?? globalThis.document
-	const activeElement = document.activeElement
-	if (activeElement instanceof HTMLElement) {
-		for (const [path, input] of form.inputRefs) {
-			if (
-				(activeElement === input || input.contains(activeElement)) &&
-				hasFieldError(errors, path)
-			) {
-				publishFocusDiagnostic(form, "field", path)
-				return
-			}
-		}
-		const fieldName = activeElement.getAttribute("name")
-		if (fieldName !== null && hasFieldError(errors, fieldName)) {
-			publishFocusDiagnostic(form, "field", fieldName)
-			return
-		}
-		if (activeElement === form.errorSummaryRef.current) {
-			publishFocusDiagnostic(form, "summary")
-			return
-		}
-	}
-	const summary = form.errorSummaryRef.current
-	if (summary === null) {
-		publishFocusDiagnostic(form, "unavailable")
-		return
-	}
-	summary.focus()
-	publishFocusDiagnostic(form, "summary")
-}
 
 /** Publishes the observed invalid-submit focus destination when requested. */
 function publishFocusDiagnostic(
@@ -61,17 +25,30 @@ function publishFocusDiagnostic(
 /** Focuses an issue field after render, or the error summary when it is unavailable. */
 export function focusIssue(form: FormRuntime, target: string | true): void {
 	setTimeout(() => {
-		const errors = form.api.formState.errors
-		const paths =
+		// The render snapshot in formState can lag the submit that set the errors.
+		const errors = form.api.control._formState.errors
+		// The first invalid registered field, in RHF registration order; an
+		// array name is not a field. When it cannot take focus, the summary does.
+		const { _fields, _names } = form.api.control
+		const path =
 			target === true
-				? [...form.api.control._names.mount].filter((path) =>
-						hasFieldError(errors, path),
+				? [..._names.mount].find(
+						(name) =>
+							get(_fields, name)?._f !== undefined &&
+							hasFieldError(errors, name),
 					)
-				: [target]
-		for (const path of paths) {
-			if (focusField(form, path)) return
+				: target
+		if (path !== undefined && focusField(form, path)) {
+			publishFocusDiagnostic(form, "field", path)
+			return
 		}
-		form.errorSummaryRef.current?.focus()
+		const summary = form.errorSummaryRef.current
+		if (summary === null) {
+			publishFocusDiagnostic(form, "unavailable")
+			return
+		}
+		summary.focus()
+		publishFocusDiagnostic(form, "summary")
 	}, 0)
 }
 
@@ -80,10 +57,15 @@ function focusField(form: FormRuntime, path: string): boolean {
 	const input = form.inputRefs.get(path)
 	if (input?.matches(":disabled")) return false
 	const document = form.formElement?.ownerDocument ?? globalThis.document
+	if (input !== undefined) {
+		input.focus()
+		const active = document.activeElement
+		return active !== null && (input === active || input.contains(active))
+	}
+	// An application-owned field is registered only with RHF.
 	const before = document.activeElement
 	form.api.setFocus(path)
 	const active = document.activeElement
 	if (active === null || active === document.body) return false
-	if (input !== undefined) return input === active || input.contains(active)
 	return active !== before || active.getAttribute("name") === path
 }

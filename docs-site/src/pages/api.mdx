@@ -439,7 +439,8 @@ type.
 receives four values](/how-it-works#onsubmit-receives-four-values).
 
 The definition schema is the only form-level resolver. Form, Please fixes
-`criteriaMode: "all"`, `shouldUnregister: false`, and RHF error focus.
+`criteriaMode: "all"` and `shouldUnregister: false`, and it focuses the first
+invalid field itself instead of RHF.
 
 `errorDisplay` changes only the messages that a field or array slot shows.
 The node value applies first, then the `useForm` value, then the kit value.
@@ -551,7 +552,7 @@ throws a `TypeError`.
 | --- | --- |
 | omitted | Focus does not move. |
 | a field path | Focuses that field, or the error summary if the field is disabled, hidden, or not registered. |
-| `true` | Focuses the first invalid field in RHF registration order, or the error summary. |
+| `true` | Focuses the first invalid field in RHF registration order, or the error summary if that field cannot take focus. |
 
 An edit of a path clears the external issues for that path and for its parent
 and child paths. Revalidation does not clear external issues. `form.setIssues([])`

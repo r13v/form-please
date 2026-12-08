@@ -14,7 +14,7 @@ import {
 	visibleFieldPaths,
 } from "./definition.js"
 import { attachFormDiagnosticsRuntime } from "./diagnostics.js"
-import { focusErrorSummaryFallback, focusIssue } from "./form-focus.js"
+import { focusIssue } from "./form-focus.js"
 import { createFormIssueStore, type FormIssueStore } from "./form-issues.js"
 import type {
 	AnyFormSchema,
@@ -192,8 +192,6 @@ export function createFormRuntime({
 		form: {
 			api,
 			focusIssue: (target) => focusIssue(runtime, target),
-			focusErrorSummaryFallback: (errors) =>
-				focusErrorSummaryFallback(errors, runtime),
 			isDisabled: () => snapshot.disabled,
 		},
 		getOptions: () => latestOptions,

@@ -95,12 +95,14 @@ issues.
 
 ## Focus the first issue
 
-After an invalid submit, RHF focuses its first registered invalid field,
-including an application-owned field. Focus order follows RHF registration
-order.
+After an invalid submit, Form, Please focuses the first registered field that
+has an issue, including an application-owned field. Focus order follows RHF
+registration order. An issue for a group or an array row does not focus a field
+inside it.
 
-If RHF does not move focus to an invalid field, the error summary of
-`kit.AutoForm` or `kit.ErrorSummary` receives focus on its first item.
+If that field cannot take focus, for example because it is disabled, or no
+field has an issue, the error summary of `kit.AutoForm` or `kit.ErrorSummary`
+receives focus on its first item.
 
 A custom control receives focus only when it attaches `input.ref`. Read
 [Accessibility](/accessibility) for the control contract.

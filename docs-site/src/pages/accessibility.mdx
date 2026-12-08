@@ -14,7 +14,7 @@ control or slot must use them too.
 
 | Behavior | How it works | Source |
 | --- | --- | --- |
-| Focus on the first invalid field | After an invalid submit, React Hook Form (RHF) focuses the first invalid field through `input.ref`. Read [Focus the first issue](/validation#focus-the-first-issue). | `src/generated-nodes.tsx` |
+| Focus on the first invalid field | After an invalid submit, the form focuses the first invalid field through `input.ref`. Read [Focus the first issue](/validation#focus-the-first-issue). | `src/generated-nodes.tsx` |
 | Label association | The field slot gets `labelProps.htmlFor`, which is equal to `input.id`. | `src/generated-nodes.tsx` |
 | Error and description association | `input["aria-describedby"]` contains the description ID and the ID of each visible error. | `src/generated-nodes.tsx` |
 | Invalid state | `meta.invalid` is `true` only when the form shows field errors. The shipped controls set `aria-invalid` from it. | `src/generated-nodes.tsx`, `src/native-controls/native-controls.tsx`, `src/preset-mui/controls.tsx` |
