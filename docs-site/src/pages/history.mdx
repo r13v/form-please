@@ -60,8 +60,10 @@ and `reValidateMode`, as a managed update does.
 
 ## Group and retain positions
 
-Consecutive control edits to one path share a group for 750 milliseconds by
-default. Another source, another path, or an expired window starts a group. Set
+Consecutive control edits to one path share a group while each edit comes at
+most `groupWindow` milliseconds after the previous one, 750 by default. A group
+can therefore last longer than the window. Another source, another path, an
+expired window, or a history operation starts a group. Set
 `groupWindow: 0` to make every managed update separately undoable.
 
 `limit` defaults to 100 retained groups. Set another non-negative integer or
