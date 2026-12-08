@@ -53,6 +53,11 @@ The first submit attempt can be valid or invalid. After that attempt, each edit
 runs the complete form-level schema. `useForm` can override `mode`,
 `reValidateMode`, and `delayError`; it does not expose a replacement resolver.
 
+An edit updates only the issues of the edited field, as in React Hook Form.
+Issues without a path, issues under `root`, and issues of other paths, such as
+a group or cross-field issue, can stay until the next submit, also when the
+edit made them valid.
+
 A managed update follows the same `mode` and `reValidateMode` rules as a native
 RHF input. With `mode: "all"`, each managed update validates, also after a
 submit.
