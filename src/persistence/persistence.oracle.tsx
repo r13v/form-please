@@ -38,8 +38,7 @@
  * Limits: `usePersistence` mounting and unmounting, concurrent operations
  * and the transient "restoring" and "saving" states (each step settles
  * first), codecs, `onError`, several forms on one key,
- * and RHF metadata after a restore are not generated. A start after edits
- * made in the idle phase saves nothing until the next edit, as implemented.
+ * and RHF metadata after a restore are not generated.
  */
 import type { StandardSchemaV1 } from "@standard-schema/spec"
 import {
@@ -235,9 +234,15 @@ function model(history: History): Expected {
 					phase = "active"
 					write(false, true)
 				} else {
-					// A normal start writes nothing until the next edit.
+					// A normal start does not write the unchanged initial values;
+					// edits made before it save after the usual delay.
 					phase = "active"
-					save = "idle"
+					if (same(live, INITIAL)) save = "idle"
+					else {
+						states.add("start-with-edits")
+						timer = true
+						save = "scheduled"
+					}
 				}
 				result = "done"
 				break
@@ -746,6 +751,16 @@ const constructed = [
 		]),
 	},
 	{
+		name: "edits after a cancelled restore, then start",
+		enters: ["restore-cancelled", "start-with-edits", "autosave"],
+		build: built({ kind: "current", values: draft("b", "b") }, [
+			restore("cancel"),
+			editName(""),
+			{ kind: "start" },
+			{ kind: "wait", fail: false, during: null },
+		]),
+	},
+	{
 		name: "a corrupt draft, cleared",
 		enters: ["corrupt", "empty"],
 		build: built({ kind: "corrupt" }, [
@@ -806,6 +821,7 @@ const STATES = [
 	"edit-during-write",
 	"cancelled-migration",
 	"save-skipped",
+	"start-with-edits",
 ]
 const AUTHORITY = "docs-site/src/pages/persistence.mdx"
 const LIMITS =
@@ -856,7 +872,7 @@ function property(
 
 property(
 	"storage",
-	"After every step, the adapter holds the documented draft after the documented number of saves: an active edit is saved after the trailing delay, flush saves the current input, clear removes the draft until the next edit, a migrated or transformed restore is rewritten at once in the current version, an autosave whose input equals the last saved input writes nothing, an edit during a pending write is saved by the next autosave, a conflict or a failed write leaves storage unchanged, and a start after a conflict or failure saves the current input.",
+	"After every step, the adapter holds the documented draft after the documented number of saves: an active edit is saved after the trailing delay, flush saves the current input, clear removes the draft until the next edit, a migrated or transformed restore is rewritten at once in the current version, an autosave whose input equals the last saved input writes nothing, an edit during a pending write is saved by the next autosave, a conflict or a failed write leaves storage unchanged, a start after a conflict or failure saves the current input, and a normal start saves edits made before it after the usual delay but never the unchanged initial values.",
 	[
 		"autosave",
 		"cleared",
@@ -868,6 +884,7 @@ property(
 		"edit-during-write",
 		"cancelled-migration",
 		"save-skipped",
+		"start-with-edits",
 	],
 	(actual, owed) => [
 		{ stored: actual.stored, writes: actual.writes },
@@ -916,6 +933,7 @@ property(
 		"start-idle",
 		"start-failed",
 		"edit-during-write",
+		"start-with-edits",
 	],
 	(actual, owed) => [
 		{ phase: actual.phase, save: actual.save },

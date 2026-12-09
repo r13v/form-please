@@ -174,6 +174,7 @@ class PersistenceState<Input extends FieldValues, Context> {
 	})
 	#api: SubscribableFormApi<Input> | undefined
 	#unsubscribe: (() => void) | undefined
+	readonly #initialValues: Input
 	#observedValues: Input
 	#savedValues: Input | undefined
 	#revision = 0
@@ -196,7 +197,8 @@ class PersistenceState<Input extends FieldValues, Context> {
 	) {
 		this.#capability = capability
 		this.#options = options
-		this.#observedValues = cloneFormValue(capability.getValues() as Input)
+		this.#initialValues = cloneFormValue(capability.getValues() as Input)
+		this.#observedValues = this.#initialValues
 		this.handle = Object.freeze({
 			clear: () => this.#clear(),
 			flush: () => this.#flush(),
@@ -481,7 +483,10 @@ class PersistenceState<Input extends FieldValues, Context> {
 		this.#restoreResult = undefined
 		this.#setSnapshot(Object.freeze({ phase: "active", save: idleSave }))
 		if (saveCurrent) this.#schedule(0, true)
-		else this.#suppressedRevision = this.#revision
+		// Edits made before start are unsaved; the unchanged initial values are not.
+		else if (areFormValuesEqual(this.#currentValues(), this.#initialValues)) {
+			this.#suppressedRevision = this.#revision
+		} else this.#schedule()
 	}
 
 	async #flush(): Promise<void> {
