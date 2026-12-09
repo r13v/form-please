@@ -234,7 +234,7 @@ function model(history: History): Expected {
 					phase = "active"
 					write(false, true)
 				} else {
-					// A normal start does not write the unchanged initial values;
+					// A normal start does not write the unchanged default values;
 					// edits made before it save after the usual delay.
 					phase = "active"
 					if (same(live, INITIAL)) save = "idle"
@@ -873,7 +873,7 @@ function property(
 
 property(
 	"storage",
-	"After every step, the adapter holds the documented draft after the documented number of saves: an active edit is saved after the trailing delay, flush saves the current input, clear removes the draft until the next edit, a migrated or transformed restore is rewritten at once in the current version, an autosave whose input equals the last saved input writes nothing, an edit during a pending write is saved by the next autosave, a conflict or a failed write leaves storage unchanged, a start after a conflict or failure saves the current input, and a normal start saves edits made before it after the usual delay but never the unchanged initial values.",
+	"After every step, the adapter holds the documented draft after the documented number of saves: an active edit is saved after the trailing delay, flush saves the current input, clear removes the draft until the next edit, a migrated or transformed restore is rewritten at once in the current version, an autosave whose input equals the last saved input writes nothing, an edit during a pending write is saved by the next autosave, a conflict or a failed write leaves storage unchanged, a start after a conflict or failure saves the current input, and a normal start saves edits made before it after the usual delay but never the unchanged default values.",
 	[
 		"autosave",
 		"cleared",
