@@ -35,7 +35,8 @@
  * or meeting an edit while it is pending.
  * The driver mounts `kit.useForm` with fake timers and reads the adapter.
  *
- * Limits: `usePersistence` mounting and unmounting, concurrent operations
+ * Limits: `usePersistence` mounting and unmounting (the usePersistence
+ * oracle owns them), concurrent operations
  * and the transient "restoring" and "saving" states (each step settles
  * first), codecs, `onError`, several forms on one key,
  * and RHF metadata after a restore are not generated.
@@ -826,7 +827,7 @@ const STATES = [
 ]
 const AUTHORITY = "docs-site/src/pages/persistence.mdx"
 const LIMITS =
-	"usePersistence mounting, concurrent operations, codecs, onError, several forms on one key, and RHF metadata after a restore are not generated."
+	"usePersistence mounting (the usePersistence oracle owns it), concurrent operations, codecs, onError, several forms on one key, and RHF metadata after a restore are not generated."
 
 function property(
 	key: keyof typeof LAWS,
