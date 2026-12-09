@@ -61,4 +61,36 @@ describe("whenHidden in a mounted form", () => {
 			(screen.getByLabelText("Company name") as HTMLInputElement).value,
 		).toBe("")
 	})
+
+	it("resets a field to undefined after api.unregister removes its default value", () => {
+		const profileSchema = z.object({ kind: z.string(), title: z.string() })
+		const definition = kit.defineForm(profileSchema, (ui) => [
+			ui.field("kind", { control: "text", label: "Kind" }),
+			ui.field("title", {
+				control: "text",
+				label: "Title",
+				visible: (values) => values.kind === "person",
+				whenHidden: "reset",
+			}),
+		])
+		let form: ReturnType<typeof useProfileForm> | undefined
+		function useProfileForm() {
+			return kit.useForm(definition, {
+				defaultValues: { kind: "person", title: "Dr" },
+			})
+		}
+		function View() {
+			form = useProfileForm()
+			return <kit.AutoForm form={form} />
+		}
+
+		render(<View />)
+		// RHF unregister also removes the default value of the field.
+		form?.api.unregister("title")
+		fireEvent.change(screen.getByLabelText("Kind"), {
+			target: { value: "company" },
+		})
+
+		expect(form?.api.getValues()).toEqual({ kind: "company", title: undefined })
+	})
 })
