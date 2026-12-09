@@ -201,7 +201,7 @@ field:
 | Value | Result |
 | --- | --- |
 | `"keep"` | The field keeps its value. This is the default. |
-| `"reset"` | The field receives its value from `defaultValues`, or from the input of the last `form.api.reset(nextInput)`. |
+| `"reset"` | The field receives its value from `defaultValues`, or from the input of the last `form.api.reset(nextInput)`. After `form.api.unregister`, which also removes the default value, the field receives `undefined`. |
 | `{ value }` | The field receives `value`. Use it to write the strings `"keep"` or `"reset"`. |
 
 `whenHidden` also accepts a resolver. The resolver receives the values after
