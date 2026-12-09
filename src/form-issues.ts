@@ -167,7 +167,8 @@ function publishPath(
 	path: string,
 	next: readonly string[],
 ): void {
-	const errors = api.formState.errors as FieldValues
+	// The render snapshot in formState can lag a submit or a trigger.
+	const errors = api.control._formState.errors as FieldValues
 	const current: unknown =
 		path === pathlessErrorKey ? errors[path] : get(errors, path)
 	const error = isRecord(current) ? current : {}

@@ -282,6 +282,28 @@ describe("submit actions and external issues", () => {
 		expect(screen.getByText("Enter a zip code.")).toBeTruthy()
 	})
 
+	it("keeps a schema issue that setIssues adds to before a render", async () => {
+		const nameSchema = z.object({ name: z.string().min(2, "Too short.") })
+		const nameDefinition = kit.defineForm(nameSchema, (ui) => [
+			ui.field("name", { control: "text", label: "Name" }),
+		])
+		let form: FormBinding<typeof nameSchema, unknown, "submit"> | undefined
+		function View() {
+			form = kit.useForm(nameDefinition, {
+				defaultValues: { name: "A" },
+				onSubmit: vi.fn(),
+			})
+			return <kit.AutoForm form={form} />
+		}
+		render(<View />)
+		await act(async () => {
+			await form?.submit()
+			form?.setIssues([{ path: "name", message: "Taken." }])
+		})
+		expect(screen.getByText("Too short.")).toBeTruthy()
+		expect(screen.getByText("Taken.")).toBeTruthy()
+	})
+
 	it("focuses the summary when the issue field is not registered", async () => {
 		const nameOnly = kit.defineForm(reviewSchema, (ui) => [
 			ui.field("name", { control: "text", label: "Name" }),
