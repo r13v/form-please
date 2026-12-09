@@ -78,9 +78,11 @@ the issues that the UI can show in `meta.displayErrors`. The default field slot
 shows issues after the field is touched or after a submit attempt.
 
 `kit.AutoForm` also renders an error summary, and `kit.ErrorSummary` renders
-the same summary in a manually composed `kit.Form`. The summary contains issues
-that do not belong to a visible generated control. It also contains issues for
-disabled generated controls.
+the same summary in a manually composed `kit.Form`. The summary contains each
+issue that no enabled generated input can take focus for: issues without a
+path, under `root`, for a group, an array, or an array row, and for hidden or
+disabled controls. An issue for a generated array therefore shows both at the
+array and in the summary.
 
 React Hook Form reserves the top-level `root` key of its errors. A schema issue
 for an input path under `root` shows in the error summary with its original
@@ -100,10 +102,10 @@ issues.
 
 ## Focus the first issue
 
-After an invalid submit, Form, Please focuses the first registered field that
-has an issue, including an application-owned field. Focus order follows RHF
-registration order. An issue for a group or an array row does not focus a field
-inside it.
+After an invalid submit, Form, Please focuses the first mounted field that has
+an issue, including an application-owned field. Focus order follows RHF
+registration order. A field that was hidden after it rendered is not mounted. An
+issue for a group or an array row does not focus a field inside it.
 
 If that field cannot take focus, for example because it is disabled, or no
 field has an issue, the error summary of `kit.AutoForm` or `kit.ErrorSummary`

@@ -51,9 +51,10 @@ local input and try the load again.
 
 Use the lower-level `feature.handle(form)` and root `useSnapshot` helper when the
 application must call `start()` without an initial load. A normal start does not
-write the unchanged initial values. Edits made before a normal start, for
-example after a cancelled restore, save after the usual `saveDelay`. A start after a conflict or restore failure
-immediately saves the current input.
+write values equal to the current default values, also after
+`form.api.reset(nextInput)`. Edits made before a normal start, for example
+after a cancelled restore, save after the usual `saveDelay`. A start after a
+conflict or restore failure immediately saves the current input.
 
 ## Observe and control saves
 
@@ -69,7 +70,8 @@ finite non-negative number.
 The hook result includes a reactive `snapshot` and these handle operations:
 
 - `flush()` cancels the delay and waits for the latest active input to save;
-- `clear()` removes stored data without changing live input;
+- `clear()` removes stored data without changing live input, and after a
+  restore failure it returns persistence to the `idle` phase;
 - `getSnapshot()` returns the restore phase and save status;
 - `subscribe()` implements the external-store contract for `useSnapshot`.
 

@@ -492,6 +492,7 @@ function createHarness(options: HarnessOptions = {}) {
 	})
 	const form = {
 		api: {
+			control: { _defaultValues: cloneFormValue(values) },
 			subscribe({
 				callback,
 			}: {

@@ -74,17 +74,20 @@ describe("React Hook Form contract", () => {
 		expect([...result.current.control._names.mount]).toContain("title")
 	})
 
-	it("control._fields marks a registered field with _f, and an array name without it (error focus)", () => {
+	it("control._fields marks a mounted field with _f.mount, and an array name without _f (error focus)", () => {
 		const { result } = renderHook(useRows)
+		let ref!: (element: HTMLInputElement | null) => void
 		act(() => {
-			result.current.form.register("rows.0.name")
+			ref = result.current.form.register("rows.0.name").ref
+			ref(document.createElement("input"))
 		})
 		const fields = result.current.form.control._fields
+		const row = () =>
+			(fields.rows as unknown as { name: { _f: { mount: boolean } } }[])[0]
 		expect(fields.rows?._f).toBeUndefined()
-		expect((fields.rows as unknown as { _f?: unknown }[])[0]).toBeDefined()
-		expect(
-			(fields.rows as unknown as { name: { _f?: unknown } }[])[0]?.name._f,
-		).toBeDefined()
+		expect(row()?.name._f.mount).toBe(true)
+		act(() => ref(null))
+		expect(row()?.name._f.mount).toBe(false)
 	})
 
 	it("control._formState.errors holds the submit errors in onInvalid, before a render (error focus)", async () => {

@@ -28,7 +28,7 @@ The binding owns these RHF options, and `UseFormOptions` does not expose them. T
 - The resolver. The definition Standard Schema is the only form-level validator. The resolver also merges stored issues into each validation result. A caller-supplied resolver would drop both.
 - `criteriaMode: "all"`. It matches the resolver, which reports every issue of a path in `types`.
 - `shouldUnregister: false`. A field that must change its value when it hides uses `whenHidden`; see `managed-updates.md` § whenHidden.
-- `shouldFocusError: true`. RHF owns the focus order; see `form-binding-and-submission.md` § Error focus.
+- `shouldFocusError: false`. `focusIssue` owns error focus; see § Error focus.
 
 ## Submit wrapper
 
@@ -52,4 +52,4 @@ RHF reserves the top-level `errors.root` key for its own errors. The resolver co
 
 ## Error focus
 
-`focusIssue` in `src/form-focus.ts` is the one focus rule for an invalid submit, action issues, and `setIssues` with `focus: true`: the first field in RHF registration order (`control._names.mount`, pinned in `src/rhf-contract.test.tsx`) that has an issue at its exact path (`hasFieldError`), or the summary when that field cannot take focus. RHF error focus is off (`shouldFocusError: false`), because RHF tests a field with `get(errors, path)`, which also matches the `type`, `message`, `ref`, and `types` keys of a group or row error. `focusIssue` reads `control._formState.errors`, because the rendered `formState` can lag the submit. The summary is the private `ErrorSummary` in `src/generated-nodes.tsx`, which `kit.AutoForm` and `kit.ErrorSummary` render; it registers its first item in the runtime `errorSummaryRef`. The focus behaviour for users: `docs-site/src/pages/validation.mdx` and `docs-site/src/pages/api.mdx`.
+`focusIssue` in `src/form-focus.ts` is the one focus rule for an invalid submit, action issues, and `setIssues` with `focus: true`: the first mounted field (`_f.mount`) in RHF registration order (`control._names.mount`; both pinned in `src/rhf-contract.test.tsx`) that has an issue at its exact path (`hasFieldError`), or the summary when that field cannot take focus. RHF error focus is off (`shouldFocusError: false`), because RHF tests a field with `get(errors, path)`, which also matches the `type`, `message`, `ref`, and `types` keys of a group or row error. `focusIssue` reads `control._formState.errors`, because the rendered `formState` can lag the submit. The summary is the private `ErrorSummary` in `src/generated-nodes.tsx`, which `kit.AutoForm` and `kit.ErrorSummary` render; it registers its first item in the runtime `errorSummaryRef`. The focus behaviour for users: `docs-site/src/pages/validation.mdx` and `docs-site/src/pages/api.mdx`.

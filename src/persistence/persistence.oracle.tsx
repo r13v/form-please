@@ -398,7 +398,6 @@ async function driver(
 	history: History,
 	observe: (checkpoint: string, value: unknown) => void,
 ) {
-	vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
 	const storage: {
 		value: JsonValue | undefined
 		failNext: boolean
@@ -492,6 +491,8 @@ async function driver(
 	const settle = async () => {
 		for (let i = 0; i < 5; i++) await vi.advanceTimersByTimeAsync(0)
 	}
+	// The finally block restores real timers.
+	vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
 	try {
 		render(<View />)
 		const handle = feature.handle(form())

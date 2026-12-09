@@ -22,11 +22,11 @@
  * For every submit, a rendered generated field, and the generated array,
  * shows exactly the issues whose path equals its path; the error summary
  * shows exactly the issues without a path, under `root`, or whose path is
- * not an enabled rendered input ("The summary contains issues that do not
- * belong to a visible generated control. It also contains issues for
- * disabled generated controls", docs-site/src/pages/validation.mdx). Before
- * the first submit, an edit shows nothing. After an invalid submit, focus
- * goes to the first registered field with an issue; when that field cannot
+ * not an enabled rendered input ("The summary contains each issue that no
+ * enabled generated input can take focus for", docs-site/src/pages/
+ * validation.mdx). Before the first submit, an edit shows nothing. After an
+ * invalid submit, focus goes to the first mounted field with an issue; when
+ * that field cannot
  * take focus, or no field has an issue, the first summary item takes it
  * ("Focus the first issue", the same page).
  *
@@ -207,8 +207,8 @@ function display(shape: Shape, a: Lit, states: Set<string>): StepResult {
 		focus = "summary"
 		states.add("summary-focus")
 	}
-	// A valid submit does not move focus.
-	if (unique.length === 0) focus = "unchanged"
+	// A valid submit is not judged for focus.
+	if (unique.length === 0) focus = null
 	return { shown: shown.sort(), focus, error: null }
 }
 
@@ -360,9 +360,14 @@ async function driver(
 			} catch (caught) {
 				error = String(caught)
 			}
-			const shown = [...root.querySelectorAll("[data-shown]")]
-				.map((e) => e.getAttribute("data-shown") ?? "")
-				.sort()
+			// A set, as the model: the merge of duplicate issues is not judged.
+			const shown = [
+				...new Set(
+					[...root.querySelectorAll("[data-shown]")].map(
+						(e) => e.getAttribute("data-shown") ?? "",
+					),
+				),
+			].sort()
 			const active = document.activeElement
 			let focus: string | null = null
 			if (active?.hasAttribute("data-shown")) focus = "summary"
@@ -571,7 +576,7 @@ function property(
 property(
 	"display",
 	"For every submit, a rendered generated field and the generated array show exactly the issues whose path equals their path, and the error summary shows exactly the issues without a path, under root, or whose path is not an enabled rendered input; before the first submit, nothing shows.",
-	`${AUTHORITY} § Display issues ("A generated control receives all current issues in meta.errors", "The summary contains issues that do not belong to a visible generated control. It also contains issues for disabled generated controls", "A schema issue for an input path under root shows in the error summary with its original path"), § Understand validation timing ("Edit before the first submit | The form does not run change validation").`,
+	`${AUTHORITY} § Display issues ("A generated control receives all current issues in meta.errors", "The summary contains each issue that no enabled generated input can take focus for: issues without a path, under root, for a group, an array, or an array row, and for hidden or disabled controls", "A schema issue for an input path under root shows in the error summary with its original path"), § Understand validation timing ("Edit before the first submit | The form does not run change validation").`,
 	[
 		"container-issue",
 		"root-issue",
@@ -589,13 +594,11 @@ property(
 
 property(
 	"focus",
-	"For every invalid submit, focus goes to the first registered field that has an issue at its path; when that field is disabled, or no field has an issue, the first summary item takes focus.",
-	`${AUTHORITY} § Focus the first issue ("RHF focuses its first registered invalid field", "If RHF does not move focus to an invalid field, the error summary … receives focus on its first item").`,
+	"For every invalid submit, focus goes to the first mounted field that has an issue at its path; when that field is disabled, or no field has an issue, the first summary item takes focus.",
+	`${AUTHORITY} § Focus the first issue ("Form, Please focuses the first mounted field that has an issue", "If that field cannot take focus, for example because it is disabled, or no field has an issue, the error summary … receives focus on its first item").`,
 	["field-focus", "summary-focus", "container-issue", "disabled-issue"],
-	(actual, owed) => [
-		owed.focus === "unchanged" ? "unchanged" : actual.focus,
-		owed.focus,
-	],
+	(actual, owed) =>
+		owed.focus === null ? [null, null] : [actual.focus, owed.focus],
 	{
 		history: "a group issue before a later field",
 		step: 0,

@@ -27,14 +27,15 @@ export function focusIssue(form: FormRuntime, target: string | true): void {
 	setTimeout(() => {
 		// The render snapshot in formState can lag the submit that set the errors.
 		const errors = form.api.control._formState.errors
-		// The first invalid registered field, in RHF registration order; an
-		// array name is not a field. When it cannot take focus, the summary does.
+		// The first invalid mounted field, in RHF registration order; an array
+		// name has no `_f`, and a hidden field keeps its name but is unmounted.
+		// When that field cannot take focus, the summary does.
 		const { _fields, _names } = form.api.control
 		const path =
 			target === true
 				? [..._names.mount].find(
 						(name) =>
-							get(_fields, name)?._f !== undefined &&
+							get(_fields, name)?._f?.mount === true &&
 							hasFieldError(errors, name),
 					)
 				: target
