@@ -79,6 +79,38 @@ describe("history React Hook Form integration", () => {
 		expect(history.snapshot.canRedo).toBe(true)
 	})
 
+	it("records an edit of an array row field and keeps its previous values", async () => {
+		const feature = createHistoryMiddleware({ groupWindow: 0 })
+		const previousNames: string[] = []
+		const definition = kit.defineForm(schema, buildDefinition, {
+			afterUpdate: (transaction) => {
+				previousNames.push(transaction.previousValues.items[0]?.name ?? "")
+			},
+			middleware: [feature],
+		})
+		let handle!: HistoryHandle<Input>
+		let form!: FormBinding<typeof schema>
+
+		function View() {
+			form = kit.useForm(definition, {
+				defaultValues: { items: [{ name: "a" }], name: "Ada" },
+			})
+			return <kit.AutoForm form={form} />
+		}
+
+		render(<View />)
+		handle = feature.handle(form)
+		fireEvent.change(screen.getByLabelText("Item name"), {
+			target: { value: "b" },
+		})
+		expect(previousNames).toEqual(["a"])
+		expect(handle.getSnapshot()).toMatchObject({ index: 1, length: 1 })
+		await act(async () => {
+			expect(await handle.undo()).toBe("applied")
+		})
+		expect(form.api.getValues().items).toEqual([{ name: "a" }])
+	})
+
 	it("keeps one hook result identity until navigation state changes", async () => {
 		const feature = createHistoryMiddleware({ groupWindow: 0 })
 		const definition = kit.defineForm(schema, buildDefinition, {

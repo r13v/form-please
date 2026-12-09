@@ -259,8 +259,8 @@ describe("value middleware coordinator", () => {
 			}),
 		).toEqual({ committed: false })
 		expect(
-			harness.coordinator.update(() => ({
-				items: harness.getValues().items,
+			harness.coordinator.update((draft) => ({
+				items: draft.items,
 				quantity: 5,
 				total: 2,
 			})),

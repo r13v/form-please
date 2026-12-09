@@ -14,6 +14,7 @@ import {
 	publishFormDiagnosticEvent,
 } from "./diagnostics.js"
 import { errorMessage } from "./error-codes.js"
+import { cloneFormValue } from "./form-value.js"
 import type { ArrayFieldPath, DeepReadonly, FieldPath } from "./types.js"
 
 enableMapSet()
@@ -499,7 +500,8 @@ export function createValueCoordinator<
 				),
 			)
 		}
-		const previousValues = options.getValues()
+		// RHF getValues is a shallow copy; its nested objects change on commit.
+		const previousValues = cloneFormValue(options.getValues())
 		const [, producedPatches] = valueImmer.produceWithPatches(
 			previousValues,
 			(draft) => {
