@@ -1,7 +1,7 @@
 "use client"
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { StrictMode, useMemo } from "react"
+import { StrictMode, useMemo, useState } from "react"
 import { useFormState } from "react-hook-form"
 import { describe, expect, it, vi } from "vitest"
 import { z } from "zod"
@@ -389,6 +389,55 @@ describe("persistence React Hook Form integration", () => {
 			await act(async () => vi.advanceTimersByTimeAsync(50))
 
 			expect(storage.saveCalls).toHaveLength(1)
+			expect(
+				(
+					await decodePersistenceEnvelope(storage.value as JsonValue, {
+						codecs: [],
+						version: 1,
+					})
+				).value,
+			).toEqual({ items: [], name: "Grace" })
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+
+	it("saves the last observed input when a scheduled save outlives the last hook", async () => {
+		vi.useFakeTimers()
+		try {
+			const storage = createMemoryAdapter()
+			const feature = createPersistenceMiddleware({
+				adapter: storage.adapter,
+				key: "profile",
+				saveDelay: 50,
+				version: 1,
+			})
+			const definition = kit.defineForm(schema, buildDefinition, {
+				middleware: [feature],
+			})
+			let form!: FormBinding<typeof schema>
+			let hideHook!: () => void
+
+			function Hook() {
+				usePersistence(form, feature)
+				return null
+			}
+			function View() {
+				form = kit.useForm(definition, {
+					defaultValues: { items: [], name: "Ada" },
+				})
+				const [hook, setHook] = useState(true)
+				hideHook = () => setHook(false)
+				return hook ? <Hook /> : null
+			}
+
+			render(<View />)
+			await act(async () => vi.advanceTimersByTimeAsync(0))
+			act(() => form.api.setValue("name", "Grace"))
+			act(() => hideHook())
+			act(() => form.api.setValue("name", "Unobserved"))
+			await act(async () => vi.advanceTimersByTimeAsync(50))
+
 			expect(
 				(
 					await decodePersistenceEnvelope(storage.value as JsonValue, {

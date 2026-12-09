@@ -583,7 +583,8 @@ class PersistenceState<Input extends FieldValues, Context> {
 				return
 			}
 			const revision = this.#revision
-			const values = this.#currentValues()
+			// Without a hook, persistence does not observe edits and saves the last observed input.
+			const values = cloneFormValue(this.#observedValues)
 			if (!force && areFormValuesEqual(values, this.#savedValues)) {
 				this.#savedRevision = Math.max(this.#savedRevision, revision)
 				if (operation === this.#statusOperation) this.#setSave(idleSave)
