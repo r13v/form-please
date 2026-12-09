@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.0.2](https://github.com/r13v/form-please/compare/v3.0.1...v3.0.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* keep a schema issue when setIssues runs before a render; add a stored issues oracle ([#69](https://github.com/r13v/form-please/issues/69)) ([56eedd0](https://github.com/r13v/form-please/commit/56eedd01fcb1b6cbb58abd022c144a1c0cbd4bd7))
+* keep managed transaction previous values; add an array reconcile oracle ([#67](https://github.com/r13v/form-please/issues/67)) ([7d3af73](https://github.com/r13v/form-please/commit/7d3af73d30f6a4f251d47107a2c28a6b0301e74d))
+* save the last observed input after the last usePersistence hook unmounts; add a usePersistence oracle ([#70](https://github.com/r13v/form-please/issues/70)) ([032c9f9](https://github.com/r13v/form-please/commit/032c9f931b9691139e3f92d41345940a3663bd5a))
+* whenHidden, managed update, error focus, history, and persistence bugs found by property-based oracles ([#65](https://github.com/r13v/form-please/issues/65)) ([ddeb5f1](https://github.com/r13v/form-please/commit/ddeb5f18ff32c8ec69c2883776e5a32c966db43c))
+
 ## [3.0.1](https://github.com/r13v/form-please/compare/v3.0.0...v3.0.1) (2026-11-23)
 
 
