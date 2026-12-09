@@ -87,7 +87,9 @@ for each operation and shows its result or its rejection:
 Operations report `"applied"`, `"unavailable"`, `"cancelled"`, or
 `"transformed"`. A cancelled operation does not move the position. A
 transformed restore becomes a new group and removes its
-redo branch. A post-commit failure rejects the operation without rolling back
+redo branch. When middleware transforms a restore back into the values that
+were current before it, the restore adds no position, as an update with equal
+values does. A post-commit failure rejects the operation without rolling back
 the committed values or history position.
 
 ## Export and import an in-memory journal

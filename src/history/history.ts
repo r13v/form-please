@@ -311,12 +311,18 @@ class HistoryState<Input extends FieldValues, Context> {
 			return
 		}
 
+		this.#activeGroup = undefined
+		pending.outcome = "transformed"
+		// Values equal to the previous values add no position, as for an update.
+		if (
+			areFormValuesEqual(transaction.previousValues, transaction.nextValues)
+		) {
+			return
+		}
 		this.#truncateRedo()
 		this.#entries.push(cloneFormValue(transaction.nextValues as Input))
 		this.#cursor = this.#entries.length - 1
-		this.#activeGroup = undefined
 		this.#compact()
-		pending.outcome = "transformed"
 		this.#updateSnapshot()
 	}
 

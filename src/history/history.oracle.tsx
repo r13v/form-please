@@ -24,7 +24,8 @@
  * a group; at most `limit` positions are kept before the current one;
  * diverged raw values become a non-undoable boundary at the next managed
  * update or history operation; a restore that middleware cancels does not
- * move; a restore that middleware changes becomes a new position; a failure
+ * move; a restore that middleware changes becomes a new position unless
+ * it commits the values that were current before it; a failure
  * after the commit rejects without a rollback. In a mounted form, the dirty
  * state after a restore is computed against the original defaults.
  *
@@ -285,6 +286,7 @@ function model(history: History): Expected {
 			return "cancelled"
 		}
 		const committed = policy === "transform" ? transformed(target) : target
+		const previous = live
 		live = copy(committed)
 		let outcome: HistoryOperationResult
 		if (same(committed, target)) {
@@ -294,6 +296,10 @@ function model(history: History): Expected {
 				cursor = journal.index
 			}
 			outcome = "applied"
+		} else if (same(committed, previous)) {
+			// Values equal to the previous values add no position.
+			outcome = "transformed"
+			states.add("transformed-to-current")
 		} else {
 			if (cursor < entries.length - 1) states.add("transformed-after-undo")
 			truncate()
@@ -762,6 +768,15 @@ const constructed = [
 		]),
 	},
 	{
+		name: "an undo that middleware turns back into the current values",
+		enters: ["transformed-to-current"],
+		build: built(unbounded, [
+			edit("t", "a", 0, "transform"),
+			undo("transform"),
+			undo(),
+		]),
+	},
+	{
 		name: "raw values before undo",
 		enters: ["raw", "boundary", "unavailable"],
 		build: built(unbounded, [
@@ -829,6 +844,7 @@ const STATES = [
 	"no-patch",
 	"seek-current",
 	"transformed-after-undo",
+	"transformed-to-current",
 ]
 const AUTHORITY = "docs-site/src/pages/history.mdx"
 const LIMITS =
@@ -903,7 +919,7 @@ const HEADLESS_STATES = STATES.filter(
 
 property(
 	"navigation",
-	"For every step, the operation result and the snapshot index and length equal those of the documented history: managed updates with changed final values add a position and remove redo positions, control edits to one path within groupWindow of the previous edit share a group, at most limit positions stay before the current one, diverged raw values become a boundary, and a restore is applied, cancelled, transformed into a new position, or rejected after its commit.",
+	"For every step, the operation result and the snapshot index and length equal those of the documented history: managed updates with changed final values add a position and remove redo positions, control edits to one path within groupWindow of the previous edit share a group, at most limit positions stay before the current one, diverged raw values become a boundary, and a restore is applied, cancelled, transformed into a new position unless it commits the previous values, or rejected after its commit.",
 	{
 		arbitrary: headlessHistories,
 		runs: 100,
