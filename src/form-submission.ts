@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from "react"
-import type { FieldErrors, FieldValues, UseFormReturn } from "react-hook-form"
+import type { FieldValues, UseFormReturn } from "react-hook-form"
 import type {
 	FormAction,
 	FormActionConfig,
@@ -27,8 +27,6 @@ type SubmissionForm = {
 	>
 	/** Focuses an issue field after render, or the error summary. */
 	readonly focusIssue: (target: string | true) => void
-	/** Focuses the summary when React Hook Form did not focus an invalid input. */
-	readonly focusErrorSummaryFallback: (errors: FieldErrors<FieldValues>) => void
 	/** Reads whether the form option `disabled` is set. */
 	readonly isDisabled: () => boolean
 }
@@ -187,9 +185,7 @@ export function createFormSubmissionRuntime({
 				},
 				(errors) => {
 					reject(fieldErrorsToIssues(errors))
-					setTimeout(() => {
-						form.focusErrorSummaryFallback(errors)
-					}, 0)
+					form.focusIssue(true)
 				},
 			)()
 		} catch (thrown) {

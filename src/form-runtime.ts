@@ -14,7 +14,7 @@ import {
 	visibleFieldPaths,
 } from "./definition.js"
 import { attachFormDiagnosticsRuntime } from "./diagnostics.js"
-import { focusErrorSummaryFallback, focusIssue } from "./form-focus.js"
+import { focusIssue } from "./form-focus.js"
 import { createFormIssueStore, type FormIssueStore } from "./form-issues.js"
 import type {
 	AnyFormSchema,
@@ -119,13 +119,11 @@ function hasEqualSettings(left: FormSettings, right: FormSettings): boolean {
 /** Creates the runtime and the stable binding of one `useForm` call. */
 export function createFormRuntime({
 	api,
-	defaultValues,
 	definition,
 	options,
 	settings,
 }: {
 	readonly api: UseFormReturn<FieldValues, unknown, unknown>
-	readonly defaultValues: FieldValues
 	readonly definition: FormBinding["definition"]
 	readonly options: UseFormOptions<AnyFormSchema>
 	readonly settings: FormSettings
@@ -161,8 +159,14 @@ export function createFormRuntime({
 		getValues: () => api.getValues(),
 		middleware: definition.middleware,
 		resolveHiddenFieldWrites: hasWhenHidden(definition)
-			? (transaction) =>
-					resolveHiddenFieldWrites(definition, transaction, defaultValues)
+			? (transaction, round) =>
+					resolveHiddenFieldWrites(
+						definition,
+						transaction,
+						// The current baseline: reset(nextInput) replaces it.
+						api.control._defaultValues,
+						round,
+					)
 			: undefined,
 		restore: (transaction, policy) =>
 			commitManagedRestore(api, transaction, validation(), policy),
@@ -188,8 +192,6 @@ export function createFormRuntime({
 		form: {
 			api,
 			focusIssue: (target) => focusIssue(runtime, target),
-			focusErrorSummaryFallback: (errors) =>
-				focusErrorSummaryFallback(errors, runtime),
 			isDisabled: () => snapshot.disabled,
 		},
 		getOptions: () => latestOptions,

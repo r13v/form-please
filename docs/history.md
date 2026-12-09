@@ -13,7 +13,7 @@ The boundary guarantee for users: `docs-site/src/pages/history.mdx`.
 
 ## History restores
 
-Undo, redo, seek and import dispatch a restore through the coordinator capability with a `history` source and `keepFormState: true`. `managed-updates.md` § Restores owns the restore commit and its effect on row IDs. History recognizes its own restore in `observeCommit` by the source type and records a transformed result as a new position.
+Undo, redo, seek and import dispatch a restore through the coordinator capability with a `history` source and `keepFormState: true`. `managed-updates.md` § Restores owns the restore commit and its effect on row IDs. History recognizes its own restore in `observeCommit` by the source type and records a transformed result as a new position, unless it equals the previous values.
 
 ## History journal
 

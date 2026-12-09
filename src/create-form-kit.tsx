@@ -240,13 +240,13 @@ function assembleKit(
 				// RHF calls the resolver only after render, when the runtime exists.
 				(values) => runtime.issues.current(values),
 			),
-			shouldFocusError: true,
+			// focusIssue focuses the first invalid field; RHF's lookup matches error metadata keys.
+			shouldFocusError: false,
 			shouldUnregister: false,
 		})
 		const [runtime] = useState(() => {
 			const created = createFormRuntime({
 				api: api as unknown as UseFormReturn<FieldValues, unknown, unknown>,
-				defaultValues: fixedDefaultValues,
 				definition: fixedDefinition as unknown as FormBinding["definition"],
 				options: anyOptions,
 				settings,

@@ -6,7 +6,8 @@ import { errorCodes, errorMessage } from "./error-codes.js"
 
 const sourceRoot = import.meta.dirname
 const isLibrarySource = (file: string) =>
-	/\.tsx?$/.test(file) && !/\.(test|bench)\.tsx?$|test-fixtures/.test(file)
+	/\.tsx?$/.test(file) &&
+	!/\.(test|bench|oracle)\.tsx?$|test-fixtures/.test(file)
 const librarySources = readdirSync(sourceRoot, { recursive: true })
 	.map(String)
 	.filter(isLibrarySource)

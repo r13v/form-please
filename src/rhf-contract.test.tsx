@@ -74,6 +74,44 @@ describe("React Hook Form contract", () => {
 		expect([...result.current.control._names.mount]).toContain("title")
 	})
 
+	it("control._fields marks a mounted field with _f.mount, and an array name without _f (error focus)", () => {
+		const { result } = renderHook(useRows)
+		let ref!: (element: HTMLInputElement | null) => void
+		act(() => {
+			ref = result.current.form.register("rows.0.name").ref
+			ref(document.createElement("input"))
+		})
+		const fields = result.current.form.control._fields
+		const row = () =>
+			(fields.rows as unknown as { name: { _f: { mount: boolean } } }[])[0]
+		expect(fields.rows?._f).toBeUndefined()
+		expect(row()?.name._f.mount).toBe(true)
+		act(() => ref(null))
+		expect(row()?.name._f.mount).toBe(false)
+	})
+
+	it("control._formState.errors holds the submit errors in onInvalid, before a render (error focus)", async () => {
+		const { result } = renderHook(() =>
+			useForm<Values>({
+				defaultValues,
+				resolver: async () => ({
+					errors: { title: { message: "Enter a title", type: "x" } },
+					values: {},
+				}),
+			}),
+		)
+		let seen: unknown
+		await act(async () => {
+			await result.current.handleSubmit(
+				() => {},
+				() => {
+					seen = result.current.control._formState.errors.title?.message
+				},
+			)()
+		})
+		expect(seen).toBe("Enter a title")
+	})
+
 	it("subscribe reports isSubmitted changes (managed revalidation)", async () => {
 		const { result } = renderHook(() => useForm<Values>({ defaultValues }))
 		const seen: (boolean | undefined)[] = []
@@ -98,5 +136,18 @@ describe("React Hook Form contract", () => {
 		})
 		expect(result.current.formState.defaultValues?.title).toBe("")
 		expect(result.current.getValues().title).toBe("Restored")
+	})
+
+	it("control._defaultValues is the current baseline at once (whenHidden reset)", () => {
+		const { result } = renderHook(() => useForm<Values>({ defaultValues }))
+		act(() => {
+			result.current.reset({ ...defaultValues, title: "Loaded" })
+			expect(result.current.control._defaultValues.title).toBe("Loaded")
+			result.current.reset(
+				{ ...defaultValues, title: "Restored" },
+				{ keepDefaultValues: true },
+			)
+			expect(result.current.control._defaultValues.title).toBe("Loaded")
+		})
 	})
 })

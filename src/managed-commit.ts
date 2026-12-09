@@ -117,7 +117,8 @@ function topLevelUpdates<Input extends FieldValues, Context>(
 	transaction: ValueTransaction<Input, Context>,
 ): Partial<Input> {
 	if (transaction.patches.some((patch) => patch.path.length === 0)) {
-		return transaction.nextValues as Partial<Input>
+		// A copy: the caller removes array roots, and the transaction stays complete.
+		return { ...(transaction.nextValues as FieldValues) } as Partial<Input>
 	}
 	const updates: FieldValues = {}
 	const nextValues = transaction.nextValues as FieldValues

@@ -199,7 +199,10 @@ describe("whenHidden", () => {
 			getContext: () => undefined,
 			getValues: () => values,
 			middleware: [],
-			resolveHiddenFieldWrites: () => [{ path: "hidden", value: "" }],
+			resolveHiddenFieldWrites: () => ({
+				decided: ["hidden"],
+				writes: [{ path: "hidden", value: "" }],
+			}),
 			restore: (transaction) => {
 				values = transaction.nextValues as typeof values
 			},

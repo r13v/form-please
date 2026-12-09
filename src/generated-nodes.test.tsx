@@ -351,4 +351,41 @@ describe("kit.ErrorSummary", () => {
 		const summary = await screen.findByText("Accept the terms")
 		await waitFor(() => expect(document.activeElement).toBe(summary))
 	})
+
+	it("does not take focus for a field that was hidden after it rendered", async () => {
+		const schema = z.object({
+			show: z.string(),
+			first: z.string().min(1, "Enter the first"),
+			second: z.string().min(1, "Enter the second"),
+		})
+		const definition = kit.defineForm(schema, (ui) => [
+			ui.field("show", { control: "text", label: "Show" }),
+			ui.field("first", {
+				control: "text",
+				label: "First",
+				visible: ({ show }) => show === "yes",
+			}),
+			ui.field("second", { control: "text", label: "Second" }),
+		])
+		function Editor() {
+			const form = kit.useForm(definition, {
+				defaultValues: { show: "yes", first: "", second: "" },
+			})
+			return (
+				<kit.AutoForm form={form}>
+					<kit.Submit>Send</kit.Submit>
+				</kit.AutoForm>
+			)
+		}
+		render(<Editor />)
+		fireEvent.change(screen.getByLabelText("Show"), { target: { value: "no" } })
+
+		await act(async () => {
+			fireEvent.click(screen.getByRole("button", { name: "Send" }))
+		})
+
+		await waitFor(() =>
+			expect(document.activeElement).toBe(screen.getByLabelText("Second")),
+		)
+	})
 })

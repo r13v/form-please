@@ -201,19 +201,20 @@ field:
 | Value | Result |
 | --- | --- |
 | `"keep"` | The field keeps its value. This is the default. |
-| `"reset"` | The field receives its value from `defaultValues`. |
+| `"reset"` | The field receives its value from `defaultValues`, or from the input of the last `form.api.reset(nextInput)`. |
 | `{ value }` | The field receives `value`. Use it to write the strings `"keep"` or `"reset"`. |
 
 `whenHidden` also accepts a resolver. The resolver receives the values after
-the edit and the runtime context:
+the edit, including earlier `whenHidden` writes of the same update, and the
+runtime context:
 
 ```tsx
 // [!include ~/snippets/when-hidden.tsx:context-resolver]
 ```
 
 A resolver that returns `undefined` keeps the value. Do not repeat the
-`visible` condition in this resolver. The form calls it only when the field
-becomes hidden.
+`visible` condition in this resolver. The form calls it once per update, when
+the field becomes hidden.
 
 The form applies `whenHidden` in the same managed update as the edit. Value
 middleware, history, and persistence receive one transaction with the source of
@@ -221,7 +222,7 @@ the edit. One undo restores the edit and the reset value.
 
 A `whenHidden` write can hide another field. The form then applies the
 `whenHidden` value of that field in the same transaction. Each field receives
-at most one write in a transaction.
+at most one write in a transaction, also when a later write shows it again.
 
 The form does not apply `whenHidden` in these cases:
 
@@ -242,8 +243,12 @@ An appended item has no such value, so the form throws a `TypeError`. Use
 append, remove, move, or reconcile, does not apply `whenHidden` to the fields of
 that array.
 
-A `form.update` that reorders rows finds each moved row by its value. A field
-in a moved row that stays hidden or stays visible keeps its value.
+A `form.update` compares each row with the row it was. A row unchanged at its
+index is itself. Another row equal to a previous row is that row, moved. The
+remaining rows are the remaining previous rows, edited, in order. A field in a
+moved row that stays hidden or stays visible keeps its value. When an update
+both moves and edits several rows, values alone cannot tell them apart, so use
+[`reconcile`](/reconcile) or the generated array actions to move rows.
 
 ## Keep conditional validation in the schema
 

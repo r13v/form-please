@@ -297,6 +297,41 @@ describe("persistence React Hook Form integration", () => {
 		expect(form.api.getValues().name).toBe("Live edit")
 	})
 
+	it("starts without writing a baseline that reset replaced", async () => {
+		vi.useFakeTimers()
+		try {
+			const storage = createMemoryAdapter()
+			const feature = createPersistenceMiddleware({
+				adapter: storage.adapter,
+				key: "profile",
+				saveDelay: 50,
+				version: 1,
+			})
+			const definition = kit.defineForm(schema, buildDefinition, {
+				middleware: [feature],
+			})
+			let form!: FormBinding<typeof schema>
+
+			function View() {
+				form = kit.useForm(definition, {
+					defaultValues: { items: [], name: "Ada" },
+				})
+				return null
+			}
+
+			render(<View />)
+			const handle = feature.handle(form)
+			act(() => {
+				form.api.reset({ items: [], name: "Server" })
+				handle.start()
+			})
+			await act(() => vi.advanceTimersByTimeAsync(100))
+			expect(storage.saveCalls).toEqual([])
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+
 	it("releases RHF observation on unmount without discarding a scheduled save", async () => {
 		vi.useFakeTimers()
 		try {

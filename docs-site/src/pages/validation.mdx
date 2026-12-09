@@ -53,6 +53,11 @@ The first submit attempt can be valid or invalid. After that attempt, each edit
 runs the complete form-level schema. `useForm` can override `mode`,
 `reValidateMode`, and `delayError`; it does not expose a replacement resolver.
 
+An edit updates only the issues of the edited field, as in React Hook Form.
+Issues without a path, issues under `root`, and issues of other paths, such as
+a group or cross-field issue, can stay until the next submit, also when the
+edit made them valid.
+
 A managed update follows the same `mode` and `reValidateMode` rules as a native
 RHF input. With `mode: "all"`, each managed update validates, also after a
 submit.
@@ -73,9 +78,11 @@ the issues that the UI can show in `meta.displayErrors`. The default field slot
 shows issues after the field is touched or after a submit attempt.
 
 `kit.AutoForm` also renders an error summary, and `kit.ErrorSummary` renders
-the same summary in a manually composed `kit.Form`. The summary contains issues
-that do not belong to a visible generated control. It also contains issues for
-disabled generated controls.
+the same summary in a manually composed `kit.Form`. The summary contains each
+issue that no enabled generated input can take focus for: issues without a
+path, under `root`, for a group, an array, or an array row, and for hidden or
+disabled controls. An issue for a generated array therefore shows both at the
+array and in the summary.
 
 React Hook Form reserves the top-level `root` key of its errors. A schema issue
 for an input path under `root` shows in the error summary with its original
@@ -95,12 +102,14 @@ issues.
 
 ## Focus the first issue
 
-After an invalid submit, RHF focuses its first registered invalid field,
-including an application-owned field. Focus order follows RHF registration
-order.
+After an invalid submit, Form, Please focuses the first mounted field that has
+an issue, including an application-owned field. Focus order follows RHF
+registration order. A field that was hidden after it rendered is not mounted. An
+issue for a group or an array row does not focus a field inside it.
 
-If RHF does not move focus to an invalid field, the error summary of
-`kit.AutoForm` or `kit.ErrorSummary` receives focus on its first item.
+If that field cannot take focus, for example because it is disabled, or no
+field has an issue, the error summary of `kit.AutoForm` or `kit.ErrorSummary`
+receives focus on its first item.
 
 A custom control receives focus only when it attaches `input.ref`. Read
 [Accessibility](/accessibility) for the control contract.
