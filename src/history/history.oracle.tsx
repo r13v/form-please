@@ -31,7 +31,8 @@
  *
  * The model is a list of retained values, a cursor, and the active group; it
  * never calls production. The histories generate `limit` and `groupWindow`
- * and up to eight steps: control edits and updates with a time step, raw
+ * and up to eight steps: control edits of top-level and array row fields
+ * and updates with a time step, raw
  * writes, undo, redo, seek, clear, and the import of a generated journal.
  * Each step has a policy for one middleware after history: pass, cancel,
  * change `t`, or throw after `next`. The headless driver runs the production
@@ -77,8 +78,9 @@ import {
 type Lit = "" | "a" | "b"
 type Values = { name: Lit; t: string; items: { n: Lit }[] }
 type Mw = "pass" | "cancel" | "transform" | "throwAfter"
+type ControlPath = "name" | "t" | "items.0.n" | "items.1.n"
 type Step =
-	| { kind: "control"; path: "name" | "t"; value: Lit; dt: number; mw: Mw }
+	| { kind: "control"; path: ControlPath; value: Lit; dt: number; mw: Mw }
 	| {
 			kind: "update"
 			op: "name" | "push" | "pop" | "noop"
@@ -120,7 +122,13 @@ const stepArb = (
 		{
 			arbitrary: fc.record({
 				kind: fc.constant("control" as const),
-				path: fc.constantFrom<"name" | "t">("name", "name", "t"),
+				path: fc.constantFrom<ControlPath>(
+					"name",
+					"name",
+					"t",
+					"items.0.n",
+					"items.1.n",
+				),
 				value: lit,
 				dt,
 				mw: inputPolicy,
@@ -212,11 +220,28 @@ const copy = (v: Values): Values => ({
 })
 const transformed = (v: Values): Values => ({ ...copy(v), t: "T" })
 
+/** The row index of a control edit inside `items`, or undefined for a top-level path. */
+const rowOf = (path: ControlPath) =>
+	path.startsWith("items.") ? Number(path.split(".")[1]) : undefined
+
+/** A control edit of a row that does not exist changes nothing. */
+const missingRow = (values: Values, step: Step) => {
+	if (step.kind !== "control") return false
+	const row = rowOf(step.path)
+	return row !== undefined && values.items[row] === undefined
+}
+
+function writeControl(draft: Values, path: ControlPath, value: Lit) {
+	const row = rowOf(path)
+	if (row !== undefined) (draft.items[row] as { n: Lit }).n = value
+	else if (path === "name") draft.name = value
+	else draft.t = value
+}
+
 function propose(live: Values, step: Step): Values {
 	const next = copy(live)
 	if (step.kind === "control") {
-		if (step.path === "name") next.name = step.value
-		else next.t = step.value
+		writeControl(next, step.path, step.value)
 	} else if (step.kind === "update") {
 		if (step.op === "name") next.name = step.value
 		if (step.op === "push") next.items.push({ n: step.value })
@@ -321,6 +346,13 @@ function model(history: History): Expected {
 			case "control":
 			case "update": {
 				now += step.dt
+				if (missingRow(live, step)) {
+					result = "skipped"
+					break
+				}
+				if (step.kind === "control" && rowOf(step.path) !== undefined) {
+					states.add("row-edit")
+				}
 				const proposal = propose(live, step)
 				if (same(proposal, live)) {
 					states.add("no-patch")
@@ -473,8 +505,7 @@ const errorCode = (caught: unknown) =>
 
 const recipe = (step: Step) => (draft: Values) => {
 	if (step.kind === "control") {
-		if (step.path === "name") draft.name = step.value
-		else draft.t = step.value
+		writeControl(draft, step.path, step.value)
 	} else if (step.kind === "update") {
 		if (step.op === "name") draft.name = step.value
 		if (step.op === "push") draft.items.push({ n: step.value })
@@ -521,7 +552,10 @@ async function headlessDriver(
 		for (const [index, step] of history.steps.entries()) {
 			current.mw = mwOf(step)
 			let result: string | null
-			if (step.kind === "control" || step.kind === "update") {
+			if (missingRow(values, step)) {
+				advance((step as { dt: number }).dt)
+				result = "skipped"
+			} else if (step.kind === "control" || step.kind === "update") {
 				advance(step.dt)
 				try {
 					const outcome =
@@ -606,10 +640,11 @@ async function mountedDriver(
 				await act(async () => {
 					if (step.kind === "control") {
 						advance(step.dt)
-						const input = root.querySelector(
-							`input[name="${step.path}"]`,
-						) as HTMLElement
-						fireEvent.change(input, { target: { value: step.value } })
+						// A missing row has no input, so the edit does nothing.
+						const input = root.querySelector(`input[name="${step.path}"]`)
+						if (input !== null) {
+							fireEvent.change(input, { target: { value: step.value } })
+						}
 					} else if (step.kind === "update" && step.op === "push") {
 						advance(step.dt)
 						const add = [...root.querySelectorAll("button")].find(
@@ -700,7 +735,7 @@ const corruptStep =
 // Constructed histories.
 
 const edit = (
-	path: "name" | "t",
+	path: ControlPath,
 	value: Lit,
 	ms: number,
 	policy: Mw = "pass",
@@ -723,6 +758,16 @@ const constructed = [
 			edit("name", "b", 0),
 			edit("name", "", 400),
 			edit("name", "b", 1000),
+			undo(),
+		]),
+	},
+	{
+		name: "grouped row field edits and undo",
+		enters: ["row-edit", "grouped"],
+		build: built(grouped, [
+			edit("items.0.n", "b", 0),
+			edit("items.0.n", "", 400),
+			edit("items.1.n", "b", 0),
 			undo(),
 		]),
 	},
@@ -826,6 +871,7 @@ const constructed = [
 ]
 
 const STATES = [
+	"row-edit",
 	"grouped",
 	"group-expired",
 	"redo-truncated",
@@ -945,6 +991,7 @@ property(
 		runs: 100,
 		driver: headlessDriver,
 		states: [
+			"row-edit",
 			"grouped",
 			"restore-transformed",
 			"restore-error",
@@ -966,7 +1013,13 @@ property(
 		arbitrary: mountedHistories,
 		runs: 25,
 		driver: mountedDriver,
-		states: ["grouped", "restore-transformed", "boundary", "import-applied"],
+		states: [
+			"row-edit",
+			"grouped",
+			"restore-transformed",
+			"boundary",
+			"import-applied",
+		],
 		skip: ["a managed update that a middleware changes and one that fails"],
 		facet: (step, actual, owed) => {
 			const restored =
