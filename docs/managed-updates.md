@@ -7,6 +7,7 @@ ADRs: `docs/adr/0016-coordinate-managed-value-updates-before-react-hook-form.md`
 ## Coordinator rules
 
 - The policy (middleware, `beforeUpdate`, `afterUpdate`) is fixed with the definition, and each binding initializes its own middleware chain. Callbacks therefore read binding data from `transaction.context`, never from a React closure.
+- The coordinator takes `previousValues` as a deep copy of the RHF values. RHF `getValues()` is a shallow copy whose nested objects change in place on a later `setValue` (pinned in `src/rhf-contract.test.tsx`), so a transaction that `afterUpdate` or a feature reads after the commit would otherwise show the new values.
 - The coordinator derives `nextValues` from the forwarded patches, so middleware cannot commit values that the patches do not produce.
 - A dispatch returns `FormUpdateResult`. `committed` and `transaction` come from the commit record of the active dispatch, never from the middleware return value, because any middleware can replace that value. The middleware return value passes through unchanged as `result` in both variants, so a Promise of a chain that did not commit still reaches the caller.
 - `form.api`, initial values and reset bypass the coordinator on purpose: `form.api` is the unchanged RHF API, for the cases in which an application wants raw RHF behaviour.

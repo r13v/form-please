@@ -29,6 +29,15 @@ describe("React Hook Form contract", () => {
 		expect(result.current.form.getValues().rows[1]?.name).toBe("B")
 	})
 
+	it("getValues is a shallow copy whose nested objects change on setValue (coordinator previousValues)", () => {
+		const { result } = renderHook(useRows)
+		const before = result.current.form.getValues()
+		act(() => {
+			result.current.form.setValue("rows.1.name", "B")
+		})
+		expect(before.rows[1]?.name).toBe("B")
+	})
+
 	it("setValues shallow-merges top-level keys (topLevelUpdates)", () => {
 		const { result } = renderHook(useRows)
 		act(() => {
