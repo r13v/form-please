@@ -34,7 +34,7 @@ describe("package metadata", () => {
 	it("publishes only the supported package surface", () => {
 		expect(packageJson).toMatchObject({
 			devEngines: {
-				runtime: { name: "node", onFail: "error", version: ">=24" },
+				runtime: { name: "node", onFail: "error", version: ">=26" },
 			},
 			files: ["dist", "skills"],
 			license: "MIT",
