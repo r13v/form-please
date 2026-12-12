@@ -22,7 +22,7 @@ RHF is a required peer with a caret range in `package.json#peerDependencies`. Th
 
 - The minimum is the lowest RHF version on which the complete unit suite passes. Older versions break generated array validation, external issues and `whenHidden` resets. Raise the minimum when `npm run rhf:minimum` followed by `npm test` fails and the fix needs a newer RHF.
 - The runtime depends on specific RHF behaviour, for example how `setValues` merges top-level keys and which calls keep `useFieldArray` row IDs. `src/rhf-contract.test.tsx` pins each assumption in one test, and each test name says which part of Form, Please depends on it. When an RHF upgrade fails one of these tests, revisit that part.
-- The `react-hook-form-range` job in `.github/workflows/ci.yml` runs the unit tests twice: on the lowest and on the highest RHF version that the range allows. `npm run rhf:minimum` and `npm run rhf:maximum` (`scripts/install-rhf.mjs`) install that version without a second lockfile. The script requires a caret range.
+- The `react-hook-form-range` job in `.github/workflows/ci.yml` runs the unit tests and the type check twice: on the lowest and on the highest RHF version that the range allows. RHF changes its public types in minor versions, so a runtime pass does not prove that the sources compile. `npm run rhf:minimum` and `npm run rhf:maximum` (`scripts/install-rhf.mjs`) install that version without a second lockfile. The script requires a caret range.
 
 ## Package entries
 

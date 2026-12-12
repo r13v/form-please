@@ -460,7 +460,7 @@ async function driver(
 					issue: api.getFieldState(`rows.${s}.note`).error?.message ?? null,
 				})),
 				t: values.t,
-				root: api.getFieldState("rows.root" as never).error?.message ?? null,
+				root: api.getFieldState("rows").error?.root?.message ?? null,
 				creates,
 				source: step.kind === "reconcile" ? current.source : null,
 				remounted: [...after.keys()].filter(

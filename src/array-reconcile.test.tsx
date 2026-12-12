@@ -153,7 +153,7 @@ describe("managed array reconciliation", () => {
 				message: "Array error",
 			}),
 		)
-		expect(form.api.getFieldState("rows.root" as never).error?.message).toBe(
+		expect(form.api.getFieldState("rows").error?.root?.message).toBe(
 			"Array error",
 		)
 		const create = vi.fn(options.create)
@@ -181,7 +181,7 @@ describe("managed array reconciliation", () => {
 				.getAllByLabelText("Title")[0]
 				?.closest('[data-fp-node="array-item"]'),
 		).not.toBe(samChild)
-		expect(form.api.getFieldState("rows.root" as never).error?.message).toBe(
+		expect(form.api.getFieldState("rows").error?.root?.message).toBe(
 			"Array error",
 		)
 		expect(create).toHaveBeenCalledExactlyOnceWith("maria")

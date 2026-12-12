@@ -40,7 +40,7 @@
 		"react": "19.3.1",
 		"react-day-picker": "10.0.1",
 		"react-dom": "19.3.1",
-		"react-hook-form": "7.84.0",
+		"react-hook-form": "7.93.0",
 		"react-router": "8.3.0",
 		"sucrase": "3.35.1",
 		"tailwind-merge": "3.6.0",
