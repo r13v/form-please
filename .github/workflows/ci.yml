@@ -67,6 +67,13 @@ jobs:
       - name: Run unit tests
         run: npm test
 
+      # The package tests in the type check import the built entries.
+      - name: Build
+        run: npm run build
+
+      - name: Type-check against the bound
+        run: npm run typecheck
+
   docs-site:
     name: Docs site
     runs-on: ubuntu-latest

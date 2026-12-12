@@ -1,4 +1,4 @@
-import { get } from "react-hook-form"
+import { type Field, get } from "react-hook-form"
 import {
 	formDiagnosticNow,
 	hasFormDiagnosticSink,
@@ -33,11 +33,10 @@ export function focusIssue(form: FormRuntime, target: string | true): void {
 		const { _fields, _names } = form.api.control
 		const path =
 			target === true
-				? [..._names.mount].find(
-						(name) =>
-							get(_fields, name)?._f?.mount === true &&
-							hasFieldError(errors, name),
-					)
+				? [..._names.mount].find((name) => {
+						const field: Partial<Field> | undefined = get(_fields, name)
+						return field?._f?.mount === true && hasFieldError(errors, name)
+					})
 				: target
 		if (path !== undefined && focusField(form, path)) {
 			publishFocusDiagnostic(form, "field", path)

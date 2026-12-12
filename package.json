@@ -7,7 +7,7 @@
 	"devEngines": {
 		"runtime": {
 			"name": "node",
-			"version": ">=24",
+			"version": ">=26",
 			"onFail": "error"
 		}
 	},
@@ -215,7 +215,7 @@
 		"publint": "0.3.22",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
-		"react-hook-form": "7.84.0",
+		"react-hook-form": "7.93.0",
 		"shadcn": "4.16.1",
 		"tsdown": "0.22.14",
 		"typescript": "6.0.3",
